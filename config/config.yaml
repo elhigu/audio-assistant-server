@@ -1,0 +1,155 @@
+wake_phrase: "Hey Jarvis"
+wakeword:
+  backend: "openwakeword"
+  threshold: 0.5
+  cooldown_seconds: 2.0
+endpointing:
+  # User directive (2026-12-13): max utterance is 2 minutes. Longer monologues
+  # are force-closed at the cap and AUTO-CONTINUED while the speaker is still
+  # talking (up to max_auto_continuations segments, default 6), each segment
+  # transcribed and streamed separately; trailing silence closes the last one.
+  max_utterance_seconds: 120
+  # Speculative early close (built-in default 1.0 s): once the trailing
+  # silence run reaches this duration, the last raw partial snapshot is sent
+  # to the agent as a speculative [FINAL] while the capture is still open;
+  # resuming speech cancels the speculative run and the authoritative close
+  # at silence_threshold_seconds skips/corrects it. Must be < 2.0 when
+  # positive; 0 disables. Needs wyoming streaming partials to have an effect.
+  # speculative_close_seconds: 1.0
+udp:
+  host: "0.0.0.0"
+  port: 5005
+microphone:
+  enabled: false
+speaker_id:
+  accept_threshold: 0.80
+stt:
+  # User directive (2026-12-10): the remote whisper.cpp API is the primary
+  # STT backend; in-process faster-whisper `tiny` is only the safety net.
+  mode: "service_with_fallback"  # local | service_strict | service_with_fallback | mock
+  local_model: "tiny"
+  local_model_path: null   # optional pre-downloaded model directory
+  service_base_url: "http://127.0.0.1:9899"
+  probe_timeout_seconds: 2.0
+  # Wyoming streaming STT (qwen3-asr streaming server, integration guide
+  # 2026-12-13): utterance audio is streamed while the speaker talks and
+  # cumulative transcript-chunk partials render live in the TUI STREAM
+  # section; the final transcript arrives ~1 s after audio-stop. The HTTP
+  # service above stays as the fallback when the stream fails. Empty
+  # wyoming_url disables streaming.
+  wyoming_url: "tcp://127.0.0.1:10300"
+  # Owner directive (2026-12-13): never pin a default language — empty makes
+  # the wyoming session omit the language key and the STT server auto-detects.
+  wyoming_language: ""
+  wyoming_timeout_seconds: 10
+api:
+  host: "127.0.0.1"
+  port: 8080
+llm:
+  # LLM chat relay (Go-rewrite addition): POST /api/llm/chat proxies to an
+  # OpenAI-compatible server and streams the reply back. LM Studio exposes
+  # only 3 inference slots — keep it to one request at a time, never load-test.
+  enabled: true
+  # Auto-send each transcript to the LLM; single in-flight request —
+  # LM Studio has 3 inference slots.
+  auto_send: true
+  # Stream each utterance to Hermes in pieces of LOCKED words only (user
+  # directive 2026-12-13: never send a word a later STT snapshot could
+  # still revise — two-snapshot confirmation + 3-word speculative margin).
+  # Only locked words are ever delivered; send_mode picks the strategy:
+  #   batch      — one chat-completion of the final transcript,
+  #   steer      — start a run on the first locked words, then steer the
+  #                deltas (with [correction] steers on rollbacks),
+  #   cumulative — a chat-completion per throttled release carrying all
+  #                locked words so far, closed by an authoritative [FINAL].
+  # Terminal agent replies are published as agent_reply events on the bus.
+  # The Hermes API key (API_SERVER_KEY) comes from ~/hermes.env — never
+  # from this file. Effective only with enabled && auto_send; otherwise
+  # inert (AutoSender path). If the key or hermes.base_url is missing,
+  # the server warns once and falls back to the LM Studio AutoSender path.
+  stream_pieces: true
+  send_mode: steer   # batch | steer | cumulative
+  # Speculative soft close (built-in default true): in cumulative mode, also
+  # stop in-flight prefix runs when the speaker resumes after a
+  # speculative_close_seconds soft close.
+  # speculative_stop_prefix: true
+  # Maximum age of a parked close (built-in default 30 s): a close queued
+  # behind a conflicting run that outlives this is failed honestly and
+  # never delivered. 0 = default.
+  # parked_final_max_age_seconds: 30
+  hermes:
+    base_url: "http://127.0.0.1:8642/v1"   # or the Mac's mDNS name http://<mac>.local:8642/v1
+    model: "hermes-agent"
+    session_id: "audio-server-voice"
+    timeout_seconds: 300
+    env_file: "~/hermes.env"   # API_SERVER_KEY lives here (owner-local, perms 600) — never in this file
+  base_url: "http://127.0.0.1:1234/v1"
+  model: ""   # empty = whatever model is loaded in LM Studio; or pin it here
+tts:
+  # Speak-back TTS (opt-in): only agent replies with [SAY]…[/SAY] fences are
+  # spoken, on the local output device. Engine: audio.cpp v0.9.8
+  # audiocpp_server running Supertonic 3 GGUF (orig) on the Vulkan backend
+  # (RADV, Radeon 890M iGPU, UMA), OpenAI-compatible /v1/audio/speech
+  # (api: "openai"); base_url is required when enabled. Measured on the
+  # 24-core Ryzen AI 9 HX 375 with a ~7 s Finnish sentence: Python CPU
+  # engine 2.39 s vs audio.cpp Vulkan 0.32 s at steps=8 (0.18 s at
+  # steps=4) — ~7x faster, so ALL chunks run at steps 8 (the StepsRest
+  # mechanism stays for slower engines). Output is 44.1 kHz mono PCM16
+  # WAV (same as before; the client strips the RIFF header and playback
+  # runs at 44.1 kHz natively, unchanged). The Python CPU engine
+  # (pip 'supertonic[serve]', port 7788, native /v1/tts) remains the
+  # "native" fallback: set api: "native" and base_url
+  # "http://127.0.0.1:7788/v1". timeout_seconds bounds one synthesis
+  # (values < 120 are clamped up).
+  # Server start: ./scripts/audio-cpp-tts.sh — the wrapper sets the nix
+  # vulkan-loader + gcc-16.2.0-lib LD_LIBRARY_PATH and VK_ICD_FILENAMES
+  # (RADV ICD), launches audiocpp_server with the eager-loading --model
+  # flag, waits for /health, then runs ONE warmup synthesis (steps 8) so
+  # the first-inference Vulkan pipeline compile never lands on a real
+  # utterance. Env overrides: AUDIOCPP_DIR / AUDIOCPP_MODEL / AUDIOCPP_PORT
+  # / AUDIOCPP_LOG / AUDIOCPP_READY_TIMEOUT_S.
+  enabled: true
+  api: "openai"                     # wire dialect: "" / "native" = Supertonic /v1/tts; "openai" = audio.cpp /v1/audio/speech
+  base_url: "http://127.0.0.1:7799/v1"
+  model: "supertonic" # required when enabled — the audio.cpp model id (the openai dialect sends it; the server 400s on an unknown id)
+  voice: "F1"
+  language: "fi"      # per-request language hint ("lang" native / "language" openai); empty omits the field
+  # Flow-matching steps (openai "num_inference_steps"; 0/absent = server
+  # default). Vulkan makes steps=8 cheap (0.32 s for a ~7 s sentence), so
+  # the first-chunk latency argument for lowering steps is gone: both the
+  # first chunk and the rest run at 8.
+  steps: 8
+  # Steps for the chunks AFTER the first; 0/absent = same as steps. Kept
+  # for slower engines (the Python CPU engine ran 4/8: later chunks
+  # synthesize during playback and could afford more steps; on Vulkan
+  # there is no reason to differ).
+  steps_rest: 8
+  timeout_seconds: 120
+# Telegram mirror (opt-in, needs tts.enabled): each utterance is mirrored as
+# ONE Bot API sendMessage with the combined spoken text, sent when the next
+# wakeword (or shutdown) closes the exchange. Send failures publish
+# tts_skipped{reason:telegram-error} and never affect playback. The bot
+# token is read from the env var bot_token_env names at call time — never
+# put the token here, in logs, or in events.
+# telegram:
+#   enabled: false
+#   bot_token_env: "TELEGRAM_BOT_TOKEN"
+#   chat_id: "123456789"
+#   base_url: "https://api.telegram.org"
+# Optional device metadata (design spec 2026-12-15 §0): human labels shown in
+# the TUI DEVICES rows and spoken events. Unknown ids fall back to raw ids;
+# entries never crash the server. The future HA-registry seam resolves labels
+# from Home Assistant first, with this map as override/fallback.
+# devices:
+#   mic-local:
+#     name: "Kitchen sat"
+#     location: "kitchen"
+#   udp-<id>:
+#     name: "Hallway"
+# Orchestrator device-table bound (built-in defaults: 16 devices, 30 s
+# idle). The UDP path mints one device id per source ip:port; at the cap a
+# NEW id is admitted only by evicting an IDLE device — actively streaming
+# devices are never evicted.
+# orchestrator:
+#   max_devices: 16
+#   device_idle_evict_seconds: 30.0

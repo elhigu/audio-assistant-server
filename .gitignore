@@ -1,0 +1,72 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv/
+env/
+venv/
+ENV/
+
+# IDE
+.vscode/
+idea/
+*.swp
+*.swo
+*~
+
+# Data and models (may contain large files)
+data/*.db
+models/
+models/*.ppn
+models/*.pt
+models/*.bin
+models/*.json
+
+# Nix build symlink
+/result
+
+# Config with secrets
+config/*secret*
+config/*local*
+
+# Logs
+*.log
+
+# Session diagnostics bundles (TUI 'd' / POST /api/diagnostics/write)
+/diagnostics/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Go build artifacts
+/audio-server
+
+# Voice-recording fixtures (personal audio; fetch/generate locally)
+test_assets/**/*.wav

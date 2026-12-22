@@ -1,0 +1,44 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "openai": {
+      "npm": "@ai-sdk/openai",
+      "name": "OpenAI",
+      "options": {
+        "apiKey": "{env:OPENAI_API_KEY}"
+      },
+      "models": {
+        "gpt-5.4": {
+          "name": "GPT-5.4 (OpenAI)"
+        },
+        "gpt-5.3-codex": {
+          "name": "GPT-5.3 Codex (OpenAI)"
+        }
+      }
+    },
+    "lmstudio": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "LM Studio (LAN)",
+      "options": {
+        "baseURL": "http://127.0.0.1:1234/v1"
+      },
+      "models": {
+        "qwen/qwen3-coder-next": {
+          "name": "Qwen3 Coder Next (LM Studio)"
+        },
+        "qwen/qwen3.5-35b": {
+          "name": "Qwen3.5 35B (LM Studio)"
+        },
+        "nvidia/nemotron-3-nano": {
+          "name": "Nemotron 3 Nano (LM Studio)"
+        }
+      }
+    }
+  },
+  "skills": {
+    "paths": [
+      "./.opencode/skills"
+    ]
+  },
+  "model": "lmstudio/qwen/qwen3.5-35b"
+}

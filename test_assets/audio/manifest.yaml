@@ -1,0 +1,105 @@
+fixtures:
+  - path: transcription/speaker_a_reference_01.wav
+    type: transcription_reference
+    speaker_id: speaker_a
+    text: "This is the audio monitoring benchmark. The system should detect speech and return a readable transcript."
+    contains_wakeword: false
+    wake_phrase:
+
+  - path: wakeword/speaker_a_positive_01.wav
+    type: wakeword_positive
+    speaker_id: speaker_a
+    text: "Hey Jarvis, start monitoring."
+    contains_wakeword: true
+    wake_phrase: "Hey Jarvis"
+
+  - path: wakeword/speaker_b_positive_01.wav
+    type: wakeword_positive
+    speaker_id: speaker_b
+    text: "Hey Jarvis, start monitoring."
+    contains_wakeword: true
+    wake_phrase: "Hey Jarvis"
+
+  - path: wakeword/speaker_a_negative_01.wav
+    type: wakeword_negative
+    speaker_id: speaker_a
+    text: "Hey Jar, Please start monitoring."
+    contains_wakeword: false
+    wake_phrase:
+
+  - path: wakeword/speaker_b_negative_01.wav
+    type: wakeword_negative
+    speaker_id: speaker_b
+    text: "The dashboard is running locally."
+    contains_wakeword: false
+    wake_phrase:
+
+  - path: speakers/enrollment/speaker_a_enroll_01.wav
+    type: enrollment
+    speaker_id: speaker_a
+    text: "My name is speaker A and this is my enrollment sample one."
+    contains_wakeword: false
+    wake_phrase:
+
+  - path: speakers/enrollment/speaker_a_enroll_02.wav
+    type: enrollment
+    speaker_id: speaker_a
+    text: "My name is speaker A and this is my enrollment sample two."
+    contains_wakeword: false
+    wake_phrase:
+
+  - path: speakers/enrollment/speaker_a_enroll_03.wav
+    type: enrollment
+    speaker_id: speaker_a
+    text: "My name is speaker A and this is my enrollment sample three."
+    contains_wakeword: false
+    wake_phrase:
+
+  - path: speakers/enrollment/speaker_b_enroll_01.wav
+    type: enrollment
+    speaker_id: speaker_b
+    text: "My name is speaker B and this is my enrollment sample one."
+    contains_wakeword: false
+    wake_phrase:
+
+  - path: speakers/enrollment/speaker_b_enroll_02.wav
+    type: enrollment
+    speaker_id: speaker_b
+    text: "My name is speaker B and this is my enrollment sample two."
+    contains_wakeword: false
+    wake_phrase:
+
+  - path: speakers/enrollment/speaker_b_enroll_03.wav
+    type: enrollment
+    speaker_id: speaker_b
+    text: "My name is speaker B and this is my enrollment sample three."
+    contains_wakeword: false
+    wake_phrase:
+
+  - path: speakers/holdout/speaker_a_holdout_01.wav
+    type: holdout
+    speaker_id: speaker_a
+    text: "Speaker A is testing the recognition pipeline."
+    contains_wakeword: false
+    wake_phrase:
+
+  - path: speakers/holdout/speaker_b_holdout_01.wav
+    type: holdout
+    speaker_id: speaker_b
+    text: "Speaker B is testing the recognition pipeline."
+    contains_wakeword: false
+    wake_phrase:
+
+  - path: speakers/holdout/unknown_a_holdout_01.wav
+    type: holdout
+    speaker_id: unknown_a
+    text: "I am not enrolled in this system."
+    contains_wakeword: false
+    wake_phrase:
+
+  - path: speakers/holdout/unknown_b_holdout_01.wav
+    type: holdout
+    speaker_id: unknown_b
+    text: "This voice should not match any enrolled speaker."
+    contains_wakeword: false
+    wake_phrase:

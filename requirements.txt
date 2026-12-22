@@ -1,0 +1,34 @@
+# Tooling-script dependencies only (the Python oracle and its test suite
+# are removed; the Go server needs no Python at runtime).
+#
+# Needed by:
+#   scripts/export_speaker_model.py  — regenerates the gitignored
+#       models/speaker/resemblyzer.onnx (numpy, torch, resemblyzer,
+#       librosa, onnx, onnxruntime; --verify compares against the
+#       reference resemblyzer VoiceEncoder)
+#   scripts/dump_wakeword_scores.py  — regenerates
+#       internal/wakeword/testdata/parity_scores.json (numpy, openwakeword)
+#   scripts/fetch_models.sh          — copies the openwakeword ONNX
+#       frontend models out of this venv's site-packages
+#
+# Install: uv pip install -r requirements.txt (flake.nix devShell does
+# this automatically on first `nix develop`).
+
+# Audio/ML stack shared by the export and dump scripts
+numpy>=1.24.0
+
+# Wakeword model + resources (fetch_models.sh copies its bundled ONNX
+# frontend models from site-packages)
+openwakeword>=0.4.0
+
+# Speaker embedder; pulls torch/scipy/librosa. Its webrtcvad dependency
+# builds from source (needs a C compiler — flake.nix declares gcc) and
+# imports pkg_resources, removed in setuptools>=81.
+resemblyzer>=0.1.4
+setuptools<81
+
+# Direct imports of scripts/export_speaker_model.py that are not
+# guaranteed transitively by the above
+librosa
+onnx
+onnxruntime
